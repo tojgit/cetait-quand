@@ -1,6 +1,6 @@
 // C'était quand ? : tout se passe sur l'appareil, dans localStorage (clé « cetaitQuand.v1 »).
 // À chaque nouvelle version : changer VERSION ici et CACHE dans sw.js.
-const VERSION='1.1';
+const VERSION='1.2';
 const $=s=>document.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -8,7 +8,9 @@ const H=document.documentElement,nuit=()=>H.dataset.nuit==='1';
 const TAU=Math.PI*2;
 
 /* [nom, dessin, rythme supposé en jours (0 : on ne sait pas), saisons] */
-const IDEES=[['Draps','draps',14],['Brosse à dents','brosse',91],['Filtre de la hotte','hotte',30],['Détartrage','bouilloire',30],['Coiffeur','coiffeur',30],['Arroser les plantes','plantes',7],['Frigo','frigo',30],['Pression des pneus','pneus',30],['Dentiste','dentiste',365],['Serviettes','serviettes',7],['Aspirateur','aspirateur',7],['Vitres','vitres',91],['Four','four',91],['Vermifuge du chat','chat',0],['Appeler mamie','telephone',7],['Détecteur de fumée','fumee',0],['Retourner le matelas','matelas',182],['Tondre la pelouse','tondeuse',14,[0,1]],['Barbecue','barbecue',30,[1]],['Ramonage','cheminee',365,[2]]];
+const IDEES=[['Draps','draps',14],['Serviettes','serviettes',7],['Aspirateur','aspirateur',7],['Frigo','frigo',30],['Arroser les plantes','plantes',7],['Filtre de la hotte','hotte',30],['Vitres','vitres',91],['Four','four',91],['Détartrage','bouilloire',30],['Coiffeur','coiffeur',30],['Pression des pneus','pneus',30],['Retourner le matelas','matelas',182],['Dentiste','dentiste',365],['Appeler mamie','telephone',7],['Vermifuge du chat','chat',91],['Détecteur de fumée','fumee',365],['Tondre la pelouse','tondeuse',14,[0,1]],['Barbecue','barbecue',30,[1]],['Ramonage','cheminee',365,[2]],['Changer de brosse à dents','brosse',91]];
+/* Le premier écran en montre DEBUT, dont COCHEES déjà cochées ; les autres sont derrière « Voir d'autres idées » */
+const DEBUT=6,COCHEES=['Draps','Serviettes','Aspirateur','Frigo'];
 const RYTHMES=[['Je ne sais pas',0],['3 jours',3],['1 semaine',7],['2 semaines',14],['1 mois',30],['3 mois',91],['6 mois',182],['1 an',365]];
 const SYN={draps:'lit linge literie couette housse',brosse:'dent brosse',hotte:'cuisine graisse filtre',bouilloire:'calcaire detartrer cafetiere cafe bouilloire',coiffeur:'cheveux coupe',plantes:'arrose eau fleurs',pneus:'voiture gonfler',dentiste:'dents detartrage controle',serviettes:'lave linge bain',aspirateur:'aspire sol poussiere',vitres:'fenetre carreaux',tondeuse:'tondu gazon herbe jardin',barbecue:'grille',cheminee:'ramone conduit feu',telephone:'appel telephone',fumee:'alarme pile',frigo:'refrigerateur'};
 
@@ -162,8 +164,8 @@ function message(t,b=[]){const z=$('#toast');z.innerHTML=`<span>${esc(t)}</span>
 function feuille(h){entrer($('#voile'));$('#feuille').innerHTML=h;$('#voile').classList.add('la')}
 const fermer=()=>$('#voile').classList.remove('la');
 $('#voile').onclick=e=>{if(e.target.id==='voile')fermer()};
-const JOURS=[["Aujourd'hui",0],['Hier',1],['Avant-hier',2],['Il y a une semaine',7],['Il y a un mois',30]];
-function choisirJour(id){feuille(`<h2>C'était quand ?</h2><div class="puces">${JOURS.map(j=>`<button data-j="${j[1]}">${j[0]}</button>`).join('')}</div><label for="quel">Ou un jour précis</label><input class="ch" type="date" id="quel" max="${moins(0)}"><button class="gros" id="okjour" style="margin-top:14px" disabled>Noter ce jour</button>`);
+const JOURS=[["Aujourd'hui",0],['Hier',1],['Avant-hier',2],['Il y a une semaine',7],['Il y a deux semaines',14],['Il y a un mois',30]];
+function choisirJour(id,depuisAccueil){const c=trouve(id);feuille(`<h2>${depuisAccueil?`${esc(c.nom)}, c'était quand ?`:"C'était quand ?"}</h2><div class="puces">${JOURS.map(j=>`<button data-j="${j[1]}">${j[0]}</button>`).join('')}</div><label for="quel">Ou un jour précis</label><input class="ch" type="date" id="quel" max="${moins(0)}"><button class="gros" id="okjour" style="margin-top:14px" disabled>Noter ce jour</button>${depuisAccueil?'<button class="clair" id="voirf">Voir ou modifier sa fiche</button>':''}`);if(depuisAccueil)$('#voirf').onclick=()=>{fermer();fiche(id)};
   $$('#feuille [data-j]').forEach(b=>b.onclick=()=>{fermer();noter(id,moins(+b.dataset.j))});const q=$('#quel');q.oninput=()=>$('#okjour').disabled=!q.value||q.value>moins(0);$('#okjour').onclick=()=>{fermer();noter(id,q.value)}}
 
 /* Dans un groupe, on peut noter pour un autre membre */
@@ -190,29 +192,46 @@ const retards=()=>vues().filter(c=>part(c)>=1);
 const fraicheur=()=>{const l=vues().filter(enSaison);return l.length?Math.round(l.reduce((s,c)=>s+1-Math.min(1,Math.max(0,part(c)-.1)/1.1),0)/l.length*100):100};
 const vign=id=>$$('.vign').find(v=>v.dataset.id===id);
 const trier=()=>ordre=vues().sort((a,b)=>part(b)-part(a)).map(c=>c.id);
-const bas=(c,une)=>`<span><b>${c.f.length?dit(age(der(c))):'À noter'}</b><small>${esc(c.nom)}${une&&rythme(c)?`, ${appris(c)?"d'habitude":'environ tous les'} ${duree(rythme(c))}`:''}</small></span>${c.g&&c.f.length?pastille(c.q[der(c)]):''}`;
-function entete(monte){const n=retards().length;$('#avant').textContent=n?'En ce moment':'Rien ne traîne';$('#titre').textContent=n?`${n} chose${n>1?'s':''} date${n>1?'nt':''}`:'Tout est frais';
+const bas=(c,une)=>`<span><b>${c.f.length?dit(age(der(c))):'À dater'}</b><small>${esc(c.nom)}${une&&rythme(c)?`, ${appris(c)?"d'habitude":'environ tous les'} ${duree(rythme(c))}`:''}</small></span>${c.g&&c.f.length?pastille(c.q[der(c)]):''}`;
+function entete(monte){const n=retards().length,neuve=vues().length&&!vues().some(c=>c.f.length);$('#avant').textContent=n?'En ce moment':neuve?'Pour commencer':'Rien ne traîne';$('#titre').textContent=neuve&&!n?`${vues().length} à dater`:n?`${n} chose${n>1?'s':''} date${n>1?'nt':''}`:'Tout est frais';
   const f=fraicheur();$('#jauge i').style.width=f+'%';$('#jauge b').textContent=f+' %';if(monte){$('#jauge').classList.remove('monte');void $('#jauge').offsetWidth;$('#jauge').classList.add('monte')}}
 const LOUPE='<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/></svg>',MICRO='<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg>';
 const VIGN=(c,une)=>`<div class="vign${une?' une':''}" data-id="${esc(c.id)}"><span class="plaque">${svg(c.d)}<canvas></canvas>${troupeau(part(c))}</span><button class="bas">${bas(c,une)}</button></div>`;
-const idees=()=>IDEES.filter(i=>!S.c.some(c=>c.nom===i[0]));
+const idees=()=>IDEES.filter(i=>!S.c.some(c=>c.nom===i[0]||i[1]==='brosse'&&c.d==='brosse'));
 const TUILES=l=>`<div class="idees">${l.map(i=>`<button data-idee="${esc(i[0])}"><span class="plaque">${svg(i[1])}</span><span>${i[0]}</span></button>`).join('')}</div>`;
 const brancher=p=>$$('[data-idee]',p).forEach(b=>b.onclick=()=>forme(null,IDEES.find(i=>i[0]===b.dataset.idee)));
+/* ---------- Premier écran : des choses déjà proposées, chacune avec son rythme ---------- */
+const dep={l:IDEES.map(i=>({nom:i[0],d:i[1],env:i[2],sais:i[3]||[],on:COCHEES.includes(i[0])})),tout:false};
+const direRythme=n=>n?(RYTHMES.find(x=>x[1]===n)||[duree(n)])[0]:'Sans rythme';
+function depart(p,tete){
+  const vus=dep.l.filter((x,i)=>dep.tout||x.on||x.mien||i<DEBUT),n=dep.l.filter(x=>x.on).length;
+  p.innerHTML=`<div class="haut">${tete}</div><div class="depart"><h3>On commence par quoi ?</h3><p>Garde ce qui te parle et règle le rythme. Tu pourras tout changer plus tard.</p></div>
+  ${vus.map(x=>{const i=dep.l.indexOf(x);return`<div class="choix${x.on?' on':''}"><button class="coche" data-c="${i}" aria-pressed="${x.on}"><i><svg viewBox="0 0 24 24"><path d="M6 12.500l4 4L18 8"/></svg></i><span class="plaque">${svg(x.d)}</span><b>${esc(x.nom)}</b></button><button class="tous" data-r="${i}" aria-label="${esc(x.nom)}, rythme : ${direRythme(x.env)}. Changer">${direRythme(x.env)}<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button></div>`}).join('')}
+  <div class="deux">${dep.tout?'':'<button class="clair" id="plusidees">Voir d\'autres idées</button>'}<button class="clair" id="libre">Écrire la mienne</button></div>
+  <button class="gros colle" id="partir" ${n?'':'disabled'}>${n?`Commencer avec ${n} chose${n>1?'s':''}`:'Choisis au moins une chose'}</button>
+  <p class="note"><button id="dejac">J'ai un compte ou une invitation</button><br><button id="recup">J'ai déjà une sauvegarde</button></p>`;
+  $$('[data-c]',p).forEach(b=>b.onclick=()=>{const x=dep.l[b.dataset.c];x.on=!x.on;vibre(6);accueil();$(`[data-c="${b.dataset.c}"]`)?.focus({preventScroll:true})});
+  $$('[data-r]',p).forEach(b=>b.onclick=()=>reglerRythme(dep.l[b.dataset.r]));
+  if($('#plusidees'))$('#plusidees').onclick=()=>{dep.tout=true;accueil()};
+  $('#p-accueil #libre').onclick=()=>nommer('Écrire la mienne','Son nom','Changer la litière','Ajouter',nom=>{const m=dep.l.find(x=>plat(x.nom)===plat(nom)),x=m||{nom,d:'etoile',env:30,sais:[],mien:true};x.on=true;if(!m)dep.l.push(x);accueil();reglerRythme(x)});
+  $('#partir').onclick=()=>{const l=dep.l.filter(x=>x.on);S.c=l.map(x=>({id:crypto.randomUUID(),g:'',nom:x.nom,d:x.d,env:x.env,sais:[...x.sais],f:[],q:{},m:{}}));garder();garderAuChaud();page('accueil');p.scrollTop=0;montrer();message(l.length>1?`C'est parti avec ${l.length} choses`:"C'est parti")};
+  $('#moi').onclick=reglages;$('#recup').onclick=restaurer;$('#dejac').onclick=reglages}
+function reglerRythme(x){feuille(`<h2>${esc(x.nom)}</h2><p class="lab">Environ tous les combien ?</p><div class="puces">${RYTHMES.map(r=>`<button data-e="${r[1]}" aria-pressed="${r[1]===x.env}">${r[0]}</button>`).join('')}</div><p class="doux">Juste pour commencer : après trois fois, l'appli suit tes vraies dates.</p>`);
+  $$('#feuille [data-e]').forEach(b=>b.onclick=()=>{x.env=+b.dataset.e;x.on=true;fermer();accueil()})}
 function accueil(){
   const p=$('#p-accueil'),y=p.scrollTop,l=ordre.map(trouve).filter(Boolean),ac=l.filter(enSaison),re=l.filter(c=>!enSaison(c));
   const tete=`<div class="barre">${LOGO()}<h1 class="nom">C'était quand ?</h1><button class="rond" id="moi" aria-label="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.500"/><circle cx="8" cy="17" r="2.500"/></svg></button></div>`;
   $('.menu').hidden=!S.c.length&&!S.g.length;
   if(!S.c.length&&!S.g.length){
-    p.innerHTML=`<div class="haut">${tete}</div><div class="vide">${MOUTON()}<h3>Que veux-tu retenir ?</h3><p>Choisis une première chose et dis quand c'était. Elle prendra la poussière avec le temps, et tu l'essuieras du doigt quand ce sera refait.</p></div><button class="gros" id="libre" style="margin:18px 0 20px">Écrire la mienne</button>${TUILES(idees())}<p class="note"><button id="dejac">J'ai un compte ou une invitation</button><br><button id="recup">J'ai déjà une sauvegarde</button></p>`;
-    $('#libre').onclick=()=>forme(null,['','etoile',0]);brancher(p);$('#moi').onclick=reglages;$('#recup').onclick=restaurer;$('#dejac').onclick=reglages;p.scrollTop=y;return}
+    depart(p,tete);p.scrollTop=y;return}
   p.innerHTML=`<div class="haut">${tete}
   <div class="cherche" id="ouvrir" role="button" tabindex="0" aria-label="Chercher">${LOUPE}<span>C'était quand, les draps ?</span>${RECO?`<button class="micro" id="m1" aria-label="Demander à la voix">${MICRO}</button>`:''}</div>
   <p class="avant" id="avant"></p><h2 class="trace">${TRACE}<span id="titre"></span></h2><div class="jauge" id="jauge"><span>Fraîcheur</span><div><i><svg viewBox="0 0 62 44">${STYLE.outil}</svg></i></div><b></b></div></div>
-  ${FILTRES([['tout','Tout'],...espaces()],filtre)||'<div style="height:14px"></div>'}${S.vu?'':`<p class="doux" style="margin:0 0 12px">${STYLE.geste}</p>`}${l.length?'':'<p class="doux" style="margin:0 0 12px">Rien ici pour l\'instant. Ajoute une première chose avec le bouton +.</p>'}
+  ${FILTRES([['tout','Tout'],...espaces()],filtre)||'<div style="height:14px"></div>'}${S.vu?'':`<p class="doux" style="margin:0 0 12px">${l.length&&!l.some(c=>c.f.length)?"Touche une vignette pour dire quand c'était. Tu viens de le faire ? Essuie-la du doigt.":STYLE.geste}</p>`}${l.length?'':'<p class="doux" style="margin:0 0 12px">Rien ici pour l\'instant. Ajoute une première chose avec le bouton +.</p>'}
   <div class="grille">${ac.map((c,i)=>VIGN(c,i===0&&part(c)>=1)).join('')}</div>
   ${re.length?`<div class="repos"><h3>Au repos jusqu'à la saison</h3>${re.map(c=>`<button class="passe" data-r="${esc(c.id)}"><span class="plaque">${svg(c.d)}</span><span><b>${esc(c.nom)}</b><small>Revient en ${reveil(c)}</small></span></button>`).join('')}</div>`:''}`;
   entete();p.scrollTop=y;$$('.filtres button',p).forEach(b=>b.onclick=()=>{filtre=b.dataset.f;trier();accueil()});
-  $$('.vign',p).forEach(e=>{const id=e.dataset.id,c=trouve(id);voiler(e.querySelector('canvas'),part(c),graine(id));essuyable(e,id,pl=>noter(id,moins(0),pl));e.onclick=()=>{if(Date.now()-glisse>350)fiche(id)}});
+  $$('.vign',p).forEach(e=>{const id=e.dataset.id,c=trouve(id);voiler(e.querySelector('canvas'),part(c),graine(id));essuyable(e,id,pl=>noter(id,moins(0),pl));e.onclick=()=>{if(Date.now()-glisse>350)trouve(id).f.length?fiche(id):choisirJour(id,true)}});
   $$('[data-r]',p).forEach(b=>b.onclick=()=>fiche(b.dataset.r));$('#moi').onclick=reglages;
   $('#ouvrir').onclick=()=>chercher();$('#ouvrir').onkeydown=e=>{if(e.key==='Enter'&&e.target.id==='ouvrir')chercher()};if($('#m1'))$('#m1').onclick=e=>{e.stopPropagation();chercher(true);ecouter()}}
 function rafraichir(id,neuf){const c=trouve(id);entete(neuf);const e=vign(id);if(e){e.querySelector('.bas').innerHTML=bas(c,e.classList.contains('une'));e.classList.remove('neuf');void e.offsetWidth;if(neuf)e.classList.add('neuf');const cv=e.querySelector('canvas');if(part(c)>.2)voiler(cv,part(c),graine(id));else if(ficheId)voiler(cv,0)}if(ficheId===id)fiche(id,neuf);if(onglet==='journal')journal();if(onglet==='bocal')bocal()}
