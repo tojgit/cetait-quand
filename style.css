@@ -137,3 +137,13 @@ a{color:var(--lien)}
 .jauge div{margin-right:12px}
 .toast:has(button:nth-of-type(3)) span{flex-basis:100%;padding:4px 0 0}
 .vign .bas .av{position:absolute;top:10px;left:10px;box-shadow:0 0 0 3px var(--carte)}
+/* Premier écran : une ligne par chose, à cocher, avec son rythme */
+.depart{text-align:center;padding:12px 0 16px}.depart h3{font-size:23px;text-wrap:balance}.depart p{color:var(--gris);margin:8px auto 0;max-width:320px}
+.choix{display:flex;align-items:center;gap:8px;background:var(--carte);border-radius:18px;padding:7px 10px 7px 0;margin-bottom:8px;box-shadow:var(--ombre)}
+.coche{display:flex;align-items:center;gap:11px;flex:1;min-height:48px;padding-left:12px}.coche i{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--gris);display:grid;place-items:center}.coche i svg{width:20px;height:20px;fill:none;stroke:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.on .coche i{background:var(--bleu);border-color:var(--bleu)}.on .coche i svg{stroke:var(--surbleu)}.coche .plaque{width:58px;border-radius:11px;flex:none}.coche b{line-height:1.2;font-weight:700}
+.choix:not(.on) .plaque{opacity:.55}.choix:not(.on) b{font-weight:600;color:var(--gris)}
+.tous{flex:none;display:flex;align-items:center;gap:2px;min-height:44px;padding:0 8px 0 13px;border-radius:var(--btn);background:var(--creux);font-size:15px;font-weight:600;white-space:nowrap}.tous svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.400;stroke-linecap:round;stroke-linejoin:round}
+.deux{display:flex;flex-wrap:wrap;gap:0 10px;margin:2px 0 8px}.deux .clair{flex:1;width:auto;white-space:nowrap}
+.colle{position:sticky;bottom:-104px;z-index:3;box-shadow:0 0 0 8px var(--fond)}.colle:disabled{opacity:1;background:var(--creux);color:var(--gris)}
+@media(max-width:350px){.coche .plaque{width:44px}.coche{gap:8px;padding-left:9px}.tous{font-size:14px;padding:0 5px 0 10px}}
