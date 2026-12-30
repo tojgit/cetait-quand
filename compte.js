@@ -57,14 +57,25 @@ function erreurCompte(e){const c=e?.code||'',m=e?.message||'';
   if(/groupe complet/.test(m))return'Ce groupe est complet';
   if(/trop de groupes/.test(m))return'Tu es déjà dans 20 groupes';
   return navigator.onLine?'Ça n\u2019a pas marché, réessaie dans un instant':"Pas de réseau pour l'instant"}
+let deconnecte=false;// vrai si un compte a servi ici et que la session est fermée ; faux s'il ne répond pas, faute de réseau
 async function demarrerCompte(){
   const lien=/access_token=|error_description=/.test(location.hash)||params.has('token_hash');
   if(params.has('groupe'))ecrireJ(CLE_INVITE,params.get('groupe').slice(0,20));
   if(!lien&&location.search)history.replaceState(null,'',location.pathname);
   if(S.u||lien){try{const c=await client();if(params.has('token_hash'))await c.auth.verifyOtp({token_hash:params.get('token_hash'),type:params.get('type')||'email'});
-      const{data}=await c.auth.getSession();if(lien)history.replaceState(null,'',location.pathname);if(data.session)await entrerCompte(data.session.user)}catch{}
+      const{data,error}=await c.auth.getSession();deconnecte=!error&&!data.session;if(lien)history.replaceState(null,'',location.pathname);if(data.session)await entrerCompte(data.session.user)}catch{}
     if(ouverte($('#p-compte'))&&!F)reglages()}
   if(lireJ(CLE_INVITE)&&!veutInstaller&&!ouverte($('#voile')))inviter()}
+/* De temps en temps, à l'ouverture : ces dates ne sont que sur cet appareil. À partir de trois dates, puis au plus tôt après
+   une semaine, deux semaines, et ensuite un mois. Jamais par-dessus autre chose, ni sans réseau. */
+const CLE_RAPPEL='cetaitQuand.rappelCompte',RAPPEL_JOURS=[7,14,30];
+function rappelerCompte(){
+  const n=S.c.reduce((t,c)=>t+(c.g?0:c.f.length),0),r=objet(lireJ(CLE_RAPPEL)),k=r.n||0;
+  if(compteSB||S.u&&!deconnecte||n<3||!navigator.onLine||document.hidden||F||pile.some(ouverte)||$('#toast').classList.contains('la'))return;
+  if(k&&Date.now()-r.t<RAPPEL_JOURS[Math.min(k,3)-1]*864e5)return;
+  ecrireJ(CLE_RAPPEL,{n:k+1,t:Date.now()});
+  feuille(`<h2>${S.u?'Tu es déconnecté':'Tes dates ne sont que sur cet appareil'}</h2><p style="margin:0 0 6px">${S.u?"Ce que tu notes en ce moment n'est que sur cet appareil. Si tu le perds ou si tu effaces les données du navigateur, tu risques de le perdre.":`Si tu le perds, si tu en changes ou si tu effaces les données du navigateur, tu risques de perdre <b>tes ${n} dates</b>. Avec un compte, elles sont gardées en ligne.`}</p><p class="doux" style="margin:0 0 16px">Gratuit, une adresse e-mail suffit, sans mot de passe.</p><button class="gros" id="okr">${S.u?'Me reconnecter':'Créer mon compte'}</button><button class="clair" id="non">Plus tard</button>`);
+  $('#non').onclick=fermer;$('#okr').onclick=()=>connexion()}
 /* Première fois avec ce compte sur cet appareil : la liste locale le rejoint. Une chose du même nom déjà dans le compte n'est pas doublée. */
 async function entrerCompte(u){
   compteSB=u;

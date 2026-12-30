@@ -1,6 +1,6 @@
 // C'était quand ? : tout se passe sur l'appareil, dans localStorage (clé « cetaitQuand.v1 »).
 // À chaque nouvelle version : changer VERSION ici et CACHE dans sw.js.
-const VERSION='1.2.1';
+const VERSION='1.3';
 const $=s=>document.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -426,7 +426,8 @@ if(trouve(params.get('chose')))fiche(params.get('chose'));// ouverte depuis un r
 if(location.hash.startsWith('#reprise=')){let n=null;const brut=location.hash.slice(9);history.replaceState(null,'',location.pathname+location.search);
   if(brut!==localStorage['cetaitQuand.repris'])try{n=propre(JSON.parse(decodeURIComponent(brut)))}catch{}
   if(n?.c.length){try{localStorage['cetaitQuand.repris']=brut}catch{}reprendre(n,true)}}
-demarrerCompte();
+const arriveePour=params.has('groupe')||params.has('chose');
+demarrerCompte().then(()=>{if(!arriveePour&&!veutInstaller)setTimeout(rappelerCompte,1800)});
 let largeur=innerWidth,jourVu=moins(0);
 addEventListener('resize',()=>{if(innerWidth!==largeur){largeur=innerWidth;if(!F)tout()}});
 /* Appli restée ouverte : les jours ont passé, la poussière aussi */
