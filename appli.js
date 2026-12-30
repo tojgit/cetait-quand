@@ -1,6 +1,6 @@
 // C'était quand ? : tout se passe sur l'appareil, dans localStorage (clé « cetaitQuand.v1 »).
 // À chaque nouvelle version : changer VERSION ici et CACHE dans sw.js.
-const VERSION='1.2';
+const VERSION='1.2.1';
 const $=s=>document.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;

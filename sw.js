@@ -1,6 +1,6 @@
 // Service worker de « C'était quand ? » : l'appli marche sans réseau après la première visite.
 // À CHAQUE NOUVELLE VERSION : changer le numéro ci-dessous et VERSION dans appli.js.
-const PREFIXE = 'cetait-quand-', CACHE = PREFIXE + 'v3';
+const PREFIXE = 'cetait-quand-', CACHE = PREFIXE + 'v4';
 // Écrit par l'appli (compte.js, memoNoms) : les noms des choses, pour le texte des rappels. Gardé d'une version à l'autre.
 const ETAT = PREFIXE + 'etat';
 const FICHIERS = ['./', './style.css', './dessins.js', './compte.js', './appli.js', './vendor/supabase.js', './manifest.webmanifest', './confidentialite.html',
